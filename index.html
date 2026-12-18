@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Pixel Red Clicker</title>
+  <style>
+    * { box-sizing: border-box; image-rendering: pixelated; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #12101a;
+      color: #f6f2ff;
+      font-family: "Courier New", monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      gap: 14px;
+    }
+    .panel {
+      width: 100%;
+      max-width: 560px;
+      background: #1d192b;
+      border: 4px solid #3c3358;
+      box-shadow: 0 6px 0 #09080d;
+      padding: 14px;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .score { font-size: 26px; font-weight: bold; color: #ff6b6b; }
+    .sub { font-size: 13px; color: #b8afd4; }
+    .btn-small {
+      background: #2c2542;
+      color: #fff;
+      border: 3px solid #675896;
+      padding: 6px 10px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .fever-wrap {
+      margin-top: 10px;
+      background: #0d0b12;
+      border: 3px solid #4c3f73;
+      height: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    .fever-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ff9f1c, #ff3b30);
+      transition: width 0.08s linear;
+    }
+    .fever-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: bold;
+      text-shadow: 2px 2px 0 #000;
+    }
+    .arena {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 12px;
+      overflow: hidden;
+    }
+    .shake { animation: shake 0.14s linear; }
+    @keyframes shake {
+      0% { transform: translate(0, 0); }
+      25% { transform: translate(-4px, 3px); }
+      50% { transform: translate(4px, -3px); }
+      75% { transform: translate(-3px, -2px); }
+      100% { transform: translate(0, 0); }
+    }
+    .red-btn {
+      width: 176px;
+      height: 176px;
+      background: #e11d48;
+      border: 6px solid #ff8fa3;
+      box-shadow: 0 12px 0 #7f1d1d, 0 0 0 6px #12101a;
+      color: #fff;
+      font-family: inherit;
+      font-size: 22px;
+      font-weight: bold;
+      cursor: pointer;
+      position: relative;
+      z-index: 2;
+    }
+    .red-btn:active, .red-btn.pressed {
+      transform: translateY(8px);
+      box-shadow: 0 4px 0 #7f1d1d, 0 0 0 6px #12101a;
+      background: #be123c;
+    }
+    .fever-active .red-btn {
+      border-color: #fde047;
+      box-shadow: 0 12px 0 #9a3412, 0 0 28px rgba(250, 204, 21, 0.55);
+    }
+    .float-num {
+      position: absolute;
+      font-weight: bold;
+      font-size: 20px;
+      color: #fde047;
+      text-shadow: 2px 2px 0 #000;
+      pointer-events: none;
+      z-index: 5;
+      animation: rise 0.7s ease-out forwards;
+    }
+    @keyframes rise {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -70px) scale(1.2); }
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .card {
+      background: #14111f;
+      border: 3px solid #3c3358;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .card button {
+      background: #2563eb;
+      color: #fff;
+      border: 3px solid #93c5fd;
+      padding: 7px;
+      font-family: inherit;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .card button:disabled {
+      background: #2a2638;
+      border-color: #463f5e;
+      color: #8880a3;
+      cursor: not-allowed;
+    }
+    .ach-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .ach {
+      font-size: 12px;
+      padding: 5px 8px;
+      border: 2px solid #463f5e;
+      background: #14111f;
+      color: #8880a3;
+    }
+    .ach.done {
+      border-color: #22c55e;
+      color: #dcfce7;
+      background: #14532d;
+    }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <div class="top">
+      <div>
+        <div class="score"><span id="score">0</span> PTS</div>
+        <div class="sub">За клик: <span id="ppc">1</span> | Авто/сек: <span id="dps">0</span> | Кликов: <span id="clicks">0</span></div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn-small" id="soundBtn">SFX: ON</button>
+        <button class="btn-small" id="resetBtn">Сброс</button>
+      </div>
+    </div>
+    <div class="fever-wrap">
+      <div class="fever-bar" id="feverBar"></div>
+      <div class="fever-text" id="feverText">ГОРЯЧКА 0%</div>
+    </div>
+  </div>
+
+  <div class="panel arena" id="arena">
+    <button class="red-btn" id="clickBtn">КЛИК</button>
+  </div>
+
+  <div class="panel">
+    <div class="sub" style="font-size:15px;color:#fff;font-weight:bold;">Бафы и улучшения</div>
+    <div class="grid" id="upgrades"></div>
+  </div>
+
+  <div class="panel">
+    <div class="sub" style="font-size:15px;color:#fff;font-weight:bold;">Награды (достижения)</div>
+    <div class="ach-list" id="achievements"></div>
+  </div>
+
+  <script>
+    const SAVE_KEY = "pixel_red_clicker_v1";
+    const state = {
+      score: 0,
+      clicks: 0,
+      basePower: 1,
+      autoPower: 0,
+      critChance: 0.05,
+      fever: 0,
+      feverTimer: 0,
+      sound: true,
+      lvlPower: 0,
+      lvlAuto: 0,
+      lvlCrit: 0,
+      unlocked: []
+    };
+
+    const achievements = [
+      { id: "c10", name: "10 кликов", req: s => s.clicks >= 10, bonus: 25 },
+      { id: "c100", name: "100 кликов", req: s => s.clicks >= 100, bonus: 150 },
+      { id: "c500", name: "500 кликов", req: s => s.clicks >= 500, bonus: 1000 },
+      { id: "s2500", name: "2 500 очков", req: s => s.score >= 2500, bonus: 500 }
+    ];
+
+    let audioCtx = null;
+    function beep(freq = 440, dur = 0.06) {
+      if (!state.sound) return;
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "square";
+        osc.frequency.value = freq;
+        gain.gain.value = 0.04;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch (_) {}
+    }
+
+    function costPower() { return Math.floor(15 * Math.pow(1.55, state.lvlPower)); }
+    function costAuto() { return Math.floor(50 * Math.pow(1.6, state.lvlAuto)); }
+    function costCrit() { return Math.floor(120 * Math.pow(1.75, state.lvlCrit)); }
+
+    function mult() { return state.feverTimer > 0 ? 2 : 1; }
+    function powerPerClick() { return Math.floor(state.basePower * mult()); }
+
+    function spawnFloat(text, x, y, color = "#fde047") {
+      const el = document.createElement("div");
+      el.className = "float-num";
+      el.textContent = text;
+      el.style.left = x + "px";
+      el.style.top = y + "px";
+      el.style.color = color;
+      document.getElementById("arena").appendChild(el);
+      setTimeout(() => el.remove(), 700);
+    }
+
+    function checkAchievements() {
+      for (const a of achievements) {
+        if (!state.unlocked.includes(a.id) && a.req(state)) {
+          state.unlocked.push(a.id);
+          state.score += a.bonus;
+          beep(880, 0.14);
+        }
+      }
+    }
+
+    function save() {
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (_) {}
+    }
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) Object.assign(state, JSON.parse(raw));
+      } catch (_) {}
+    }
+
+    function render() {
+      document.getElementById("score").textContent = Math.floor(state.score).toLocaleString("ru-RU");
+      document.getElementById("ppc").textContent = powerPerClick();
+      document.getElementById("dps").textContent = Math.floor(state.autoPower * mult());
+      document.getElementById("clicks").textContent = state.clicks;
+      document.getElementById("soundBtn").textContent = state.sound ? "SFX: ON" : "SFX: OFF";
+
+      const arena = document.getElementById("arena");
+      const bar = document.getElementById("feverBar");
+      const fText = document.getElementById("feverText");
+      if (state.feverTimer > 0) {
+        arena.classList.add("fever-active");
+        bar.style.width = Math.min(100, (state.feverTimer / 8) * 100) + "%";
+        fText.textContent = `ГОРЯЧКА x2 (${state.feverTimer.toFixed(1)}s)`;
+      } else {
+        arena.classList.remove("fever-active");
+        bar.style.width = Math.min(100, state.fever) + "%";
+        fText.textContent = `ГОРЯЧКА ${Math.floor(state.fever)}%`;
+      }
+
+      const upg = document.getElementById("upgrades");
+      upg.innerHTML = `
+        <div class="card">
+          <div><b>Сила клика</b> (ур. ${state.lvlPower})</div>
+          <div class="sub">+1 к базовому клику</div>
+          <button id="buyPower" ${state.score < costPower() ? "disabled" : ""}>Купить (${costPower()})</button>
+        </div>
+        <div class="card">
+          <div><b>Авто-кликер</b> (ур. ${state.lvlAuto})</div>
+          <div class="sub">+2 очка/сек</div>
+          <button id="buyAuto" ${state.score < costAuto() ? "disabled" : ""}>Купить (${costAuto()})</button>
+        </div>
+        <div class="card">
+          <div><b>Шанс крита</b> (${Math.min(75, Math.round(state.critChance * 100))}%)</div>
+          <div class="sub">x3 урон + тряска</div>
+          <button id="buyCrit" ${state.critChance >= 0.75 || state.score < costCrit() ? "disabled" : ""}>
+            ${state.critChance >= 0.75 ? "МАКС" : `Купить (${costCrit()})`}
+          </button>
+        </div>
+      `;
+
+      document.getElementById("buyPower").onclick = () => {
+        const c = costPower();
+        if (state.score >= c) { state.score -= c; state.lvlPower++; state.basePower++; beep(620, 0.08); save(); render(); }
+      };
+      document.getElementById("buyAuto").onclick = () => {
+        const c = costAuto();
+        if (state.score >= c) { state.score -= c; state.lvlAuto++; state.autoPower += 2; beep(680, 0.08); save(); render(); }
+      };
+      document.getElementById("buyCrit").onclick = () => {
+        const c = costCrit();
+        if (state.score >= c && state.critChance < 0.75) {
+          state.score -= c; state.lvlCrit++; state.critChance = Math.min(0.75, state.critChance + 0.05);
+          beep(760, 0.08); save(); render();
+        }
+      };
+
+      const achEl = document.getElementById("achievements");
+      achEl.innerHTML = achievements.map(a => {
+        const done = state.unlocked.includes(a.id);
+        return `<div class="ach ${done ? "done" : ""}">${done ? "✓ " : ""}${a.name} (+${a.bonus})</div>`;
+      }).join("");
+    }
+
+    const clickBtn = document.getElementById("clickBtn");
+    clickBtn.addEventListener("pointerdown", (e) => {
+      const rect = document.getElementById("arena").getBoundingClientRect();
+      const x = e.clientX ? e.clientX - rect.left : rect.width / 2;
+      const y = e.clientY ? e.clientY - rect.top : rect.height / 2;
+
+      state.clicks++;
+      const isCrit = Math.random() < state.critChance;
+      const gained = powerPerClick() * (isCrit ? 3 : 1);
+      state.score += gained;
+
+      if (state.feverTimer <= 0) {
+        state.fever = Math.min(100, state.fever + 6);
+        if (state.fever >= 100) {
+          state.fever = 0;
+          state.feverTimer = 8;
+          beep(980, 0.18);
+        }
+      }
+
+      if (isCrit) {
+        const arena = document.getElementById("arena");
+        arena.classList.remove("shake");
+        void arena.offsetWidth;
+        arena.classList.add("shake");
+        beep(300, 0.09);
+        spawnFloat(`CRIT +${gained}!`, x, y, "#fb7185");
+      } else {
+        beep(440 + Math.min(240, state.lvlPower * 12), 0.045);
+        spawnFloat(`+${gained}`, x, y);
+      }
+
+      checkAchievements();
+      save();
+      render();
+    });
+
+    document.getElementById("soundBtn").onclick = () => { state.sound = !state.sound; save(); render(); };
+    document.getElementById("resetBtn").onclick = () => {
+      localStorage.removeItem(SAVE_KEY);
+      location.reload();
+    };
+
+    setInterval(() => {
+      if (state.feverTimer > 0) {
+        state.feverTimer = Math.max(0, state.feverTimer - 0.1);
+      } else {
+        state.fever = Math.max(0, state.fever - 1.2);
+      }
+      if (state.autoPower > 0) {
+        state.score += (state.autoPower * mult()) * 0.1;
+        checkAchievements();
+      }
+      render();
+    }, 100);
+
+    setInterval(save, 3000);
+    load();
+    render();
+  </script>
+</body>
+</html>
